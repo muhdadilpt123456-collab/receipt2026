@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Karate Receipt Editor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f0f0f0; }
+        .controls { background: white; padding: 20px; border-radius: 10px; margin: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 400px; }
+        .input-group { margin-bottom: 15px; width: 100%; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        input { width: 95%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        
+        #receipt-container {
+            position: relative;
+            width: 800px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            line-height: 1;
+        }
+
+        #receipt-img { width: 100%; display: block; }
+
+        .overlay-text {
+            position: absolute;
+            color: black;
+            font-size: 18px;
+            font-weight: bold;
+            pointer-events: none;
+        }
+
+        /* Fixed Positions based on your template */
+        #name-pos { top: 41.2%; left: 42%; }
+        #amount-num-pos { top: 67.5%; left: 23%; font-family: Arial, sans-serif; font-size: 22px; }
+        #amount-word-pos { top: 51.2%; left: 34%; font-size: 17px; }
+        #date-pos { top: 31.5%; left: 78%; font-family: Arial, sans-serif; font-size: 16px; }
+        #account-word-pos { top: 55.2%; left: 47%; }
+        #month-pos { top: 55.2%; left: 65%; } 
+
+        button { background: #28a745; color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; transition: background 0.3s; margin-top: 10px;}
+        button:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <h2 style="margin: 0 0 20px 0; color:#007bff; text-align: center;">Receipt Generator</h2>
+        
+        <div class="input-group">
+            <label>Student Name</label>
+            <input type="text" id="nameIn" placeholder="Enter Full Name">
+        </div>
+
+        <div class="input-group">
+            <label>Date</label>
+            <input type="text" id="dateIn">
+        </div>
+
+        <div class="input-group">
+            <label>Amount (₹)</label>
+            <input type="number" id="amountNumIn" placeholder="e.g. 150">
+        </div> 
+
+        <div class="input-group">
+            <label>Amount in Words</label>
+            <input type="text" id="amountWordIn" readonly style="background: #fdfdfd; color: #666;">
+        </div>
+        
+        <div class="input-group">
+            <label>For the Month of</label>
+            <input type="text" id="monthIn">
+        </div>
+
+        <div class="input-group">
+            <label>On account of</label>
+            <input type="text" id="accountWordIn">
+        </div>     
+        
+        <button onclick="downloadImage()">Download Completed Receipt</button>
+    </div>
+
+    <div id="receipt-container">
+        <img id="receipt-img" src="https://raw.githubusercontent.com/muhdadilpt123456-collab/receipt/main/disan%20receipt%201.jpg" crossorigin="anonymous">
+        
+        <div id="name-pos" class="overlay-text"></div>
+        <div id="date-pos" class="overlay-text"></div>
+        <div id="amount-word-pos" class="overlay-text"></div>
+        <div id="amount-num-pos" class="overlay-text"></div>
+        <div id="month-pos" class="overlay-text"></div>
+        <div id="account-word-pos" class="overlay-text"></div>
+    </div>
+
+    <script>
+        function numberToWords(num) {
+            if (num == 0) return 'Zero Only';
+            const a = ['', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ', 'Ten ', 'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ', 'Seventeen ', 'Eighteen ', 'Nineteen '];
+            const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            let n = ('000000000' + num).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
+            if (!n) return '';  
+            let str = '';
+            str += (n[1] != 0) ? (a[Number(n[1])] || b[n[1][0]] + ' ' + a[n[1][1]]) + 'Crore ' : '';
+            str += (n[2] != 0) ? (a[Number(n[2])] || b[n[2][0]] + ' ' + a[n[2][1]]) + 'Lakh ' : '';
+            str += (n[3] != 0) ? (a[Number(n[3])] || b[n[3][0]] + ' ' + a[n[3][1]]) + 'Thousand ' : '';
+            str += (n[4] != 0) ? (a[Number(n[4])] || b[n[4][0]] + ' ' + a[n[4][1]]) + 'Hundred ' : '';
+            str += (n[5] != 0) ? ((str != '') ? 'and ' : '') + (a[Number(n[5])] || b[n[5][0]] + ' ' + a[n[5][1]]) + 'Only' : 'Only';
+            return str;
+        }
+
+        function updateLivePreview() {
+            const numValue = document.getElementById('amountNumIn').value;
+            const convertedWords = numValue ? numberToWords(numValue) : "";
+            document.getElementById('amountWordIn').value = convertedWords;
+
+            document.getElementById('name-pos').innerText = document.getElementById('nameIn').value;
+            document.getElementById('date-pos').innerText = document.getElementById('dateIn').value;
+            document.getElementById('amount-word-pos').innerText = convertedWords;
+            document.getElementById('amount-num-pos').innerText = numValue ?  numValue + "/-" : "";
+            document.getElementById('month-pos').innerText = document.getElementById('monthIn').value;
+            document.getElementById('account-word-pos').innerText = document.getElementById('accountWordIn').value;
+        }
+
+        window.onload = function() {
+    // Standard Defaults
+    const today = new Date();
+    document.getElementById('dateIn').value = today.getDate().toString().padStart(2, '0') + '/' + (today.getMonth() + 1).toString().padStart(2, '0') + '/' + today.getFullYear();
+
+    // THIS IS THE PART THAT CATCHES THE DATA
+    const urlParams = new URLSearchParams(window.location.search);
+    if(urlParams.has('name')) document.getElementById('nameIn').value = urlParams.get('name');
+    if(urlParams.has('amount')) document.getElementById('amountNumIn').value = urlParams.get('amount');
+    if(urlParams.has('month')) document.getElementById('monthIn').value = urlParams.get('month');
+    
+    // Refresh the visual receipt
+    updateLivePreview(); 
+};
+
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', updateLivePreview);
+        });
+
+        function downloadImage() {
+            const container = document.querySelector("#receipt-container");
+            const btn = document.querySelector("button");
+            btn.innerText = "Generating...";
+            btn.disabled = true;
+
+            html2canvas(container, { 
+                useCORS: true, 
+                scale: 3, 
+                logging: false,
+                allowTaint: true
+            }).then(canvas => {
+                let link = document.createElement('a');
+                const fileName = document.getElementById('nameIn').value.replace(/\s+/g, '_') || 'Receipt';
+                link.download = 'Receipt_' + fileName + '.png';
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+                btn.innerText = "Download Completed Receipt";
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
